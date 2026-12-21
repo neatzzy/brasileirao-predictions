@@ -1,0 +1,86 @@
+import numpy as np
+import pandas as pd
+import pytest
+
+from brasileirao_predictions.limpar import CONTAGENS, limpar, salvar
+from brasileirao_predictions.load import carregar_dados
+
+
+@pytest.fixture(scope="module")
+def bruto():
+    return carregar_dados()
+
+
+@pytest.fixture(scope="module")
+def limpo(bruto):
+    return limpar(bruto)
+
+
+@pytest.fixture
+def tres_jogos(bruto):
+    return bruto[bruto["temporada"] == 2019].head(3).reset_index(drop=True)
+
+
+def test_porcentagem_vira_numero_e_ausente_continua_nan(tres_jogos):
+    tres_jogos.loc[0, "posse_de_bola_mandante"] = "54%"
+    tres_jogos.loc[1, "posse_de_bola_mandante"] = np.nan
+    posse = limpar(tres_jogos)["posse_de_bola_mandante"]
+    assert posse[0] == 54.0
+    assert np.isnan(posse[1])
+
+
+def test_contagens_todas_zeradas_viram_nan_so_daquele_lado(tres_jogos):
+    tres_jogos.loc[0, [f"{c}_mandante" for c in CONTAGENS]] = 0
+    jogo = limpar(tres_jogos).iloc[0]
+    assert jogo[[f"{c}_mandante" for c in CONTAGENS]].isna().all()
+    assert jogo[[f"{c}_visitante" for c in CONTAGENS]].notna().all()
+
+
+def test_jogo_real_sem_finalizacao_mantem_zero(tres_jogos):
+    tres_jogos.loc[0, ["chutes_mandante", "chutes_no_alvo_mandante"]] = 0
+    tres_jogos.loc[0, "passes_mandante"] = 300
+    jogo = limpar(tres_jogos).iloc[0]
+    assert jogo["chutes_mandante"] == 0
+    assert jogo["passes_mandante"] == 300
+
+
+def test_resultado_vem_do_placar(tres_jogos):
+    tres_jogos[["mandante_Placar", "visitante_Placar"]] = [[2, 1], [1, 1], [0, 3]]
+    assert limpar(tres_jogos)["resultado"].tolist() == ["M", "E", "V"]
+
+
+def test_limpar_nao_altera_a_entrada(bruto, limpo):
+    assert "rodata" in bruto.columns
+    assert "vencedor" in bruto.columns
+    assert (bruto["chutes_mandante"] == 0).any()
+
+
+def test_resultado_coerente_com_vencedor(bruto, limpo):
+    esperado = np.select([bruto["vencedor"] == bruto["mandante"], bruto["vencedor"] == "-"], ["M", "E"], "V")
+    assert limpo["resultado"].notna().all()
+    assert (limpo["resultado"] == esperado).all()
+
+
+def test_posse_entre_0_e_100_e_soma_perto_de_100(limpo):
+    posse = limpo[["posse_de_bola_mandante", "posse_de_bola_visitante"]].dropna()
+    assert posse.ge(0).all(axis=None)
+    assert posse.le(100).all(axis=None)
+    assert posse.sum(axis=1).between(99, 101).all()
+
+
+def test_chutes_no_alvo_nao_passa_de_chutes(limpo):
+    for lado in ("mandante", "visitante"):
+        chutes = limpo[[f"chutes_{lado}", f"chutes_no_alvo_{lado}"]].dropna()
+        assert (chutes[f"chutes_no_alvo_{lado}"] <= chutes[f"chutes_{lado}"]).all()
+
+
+def test_baseline_desde_2015(limpo):
+    freq = limpo.loc[limpo["temporada"] >= 2015, "resultado"].value_counts(normalize=True)
+    assert freq["M"] == pytest.approx(0.483, abs=0.001)
+    assert freq["E"] == pytest.approx(0.269, abs=0.001)
+    assert freq["V"] == pytest.approx(0.249, abs=0.001)
+
+
+def test_parquet_preserva_tipos_e_valores(limpo, tmp_path):
+    caminho = salvar(limpo, tmp_path / "partidas.parquet")
+    pd.testing.assert_frame_equal(pd.read_parquet(caminho), limpo)
