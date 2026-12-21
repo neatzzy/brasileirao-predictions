@@ -10,11 +10,10 @@ ESTATISTICAS_PATH = DATA_RAW / "campeonato-brasileiro-estatisticas-full.csv"
 
 
 def cobertura_por_temporada(df: pd.DataFrame) -> pd.DataFrame:
-    """% de jogos com chutes e posse válidos por temporada (ano da data do jogo).
+    """% de jogos com chutes e posse válidos por temporada.
 
-    Recebe o DataFrame já mesclado (uma linha por partida). Jogo válido: mandante e visitante com chutes > 0 (0 = dado ausente) e posse preenchida.
+    Recebe o DataFrame de `carregar_dados` (uma linha por partida, com `temporada`). Jogo válido: mandante e visitante com chutes > 0 (0 = dado ausente) e posse preenchida.
     """
-    temporada = pd.to_datetime(df["data"], dayfirst=True, format="mixed").dt.year.rename("temporada")
     tabela = (
         pd.DataFrame(
             {
@@ -22,7 +21,7 @@ def cobertura_por_temporada(df: pd.DataFrame) -> pd.DataFrame:
                 "posse": df[["posse_de_bola_mandante", "posse_de_bola_visitante"]].notna().all(axis=1),
             }
         )
-        .groupby(temporada)
+        .groupby(df["temporada"])
         .agg(jogos=("chutes", "size"), chutes=("chutes", "mean"), posse=("posse", "mean"))
     )
     tabela[["chutes", "posse"]] = (tabela[["chutes", "posse"]] * 100).round(1)
@@ -45,6 +44,14 @@ def validar_merge(merged: pd.DataFrame, partidas: pd.DataFrame, estatisticas: pd
     falhas = [k for k, v in problemas.items() if v]
     if falhas:
         raise ValueError("Merge inconsistente: " + "; ".join(falhas))
+
+
+def adicionar_temporada(df: pd.DataFrame) -> pd.DataFrame:
+    """Adiciona `temporada`: ano do primeiro jogo de cada bloco separado por mais de 60 dias sem jogos."""
+    datas = pd.to_datetime(df["data"], format="%d/%m/%Y").sort_values()
+    bloco = (datas.diff().dt.days > 60).cumsum()
+    temporada = datas.groupby(bloco).transform("min").dt.year
+    return df.assign(temporada=temporada.reindex(df.index))
 
 
 def carregar_dados() -> pd.DataFrame:
@@ -85,4 +92,4 @@ def carregar_dados() -> pd.DataFrame:
 
     validar_merge(merged, partidas, estatisticas)
 
-    return merged
+    return adicionar_temporada(merged)
