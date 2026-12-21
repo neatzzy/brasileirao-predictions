@@ -69,7 +69,20 @@ def carregar_dados() -> pd.DataFrame:
 
     estatisticas = pd.read_csv(
         ESTATISTICAS_PATH,
-        usecols=["partida_id", "clube", "chutes", "chutes_no_alvo", "posse_de_bola"],
+        usecols=[
+            "partida_id",
+            "clube",
+            "chutes",
+            "chutes_no_alvo",
+            "posse_de_bola",
+            "passes",
+            "precisao_passes",
+            "faltas",
+            "cartao_amarelo",
+            "cartao_vermelho",
+            "impedimentos",
+            "escanteios",
+        ],
     )
 
     merged = pd.merge(
