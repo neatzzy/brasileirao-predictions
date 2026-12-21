@@ -47,11 +47,9 @@ def validar_merge(merged: pd.DataFrame, partidas: pd.DataFrame, estatisticas: pd
 
 
 def adicionar_temporada(df: pd.DataFrame) -> pd.DataFrame:
-    """Adiciona `temporada`: ano do primeiro jogo de cada bloco separado por mais de 60 dias sem jogos."""
-    datas = pd.to_datetime(df["data"], format="%d/%m/%Y").sort_values()
-    bloco = (datas.diff().dt.days > 60).cumsum()
-    temporada = datas.groupby(bloco).transform("min").dt.year
-    return df.assign(temporada=temporada.reindex(df.index))
+    """Adiciona `temporada`: o ano do jogo, exceto jan–fev/2021, que fecharam a temporada 2020 (adiada pela COVID)."""
+    datas = pd.to_datetime(df["data"], format="%d/%m/%Y")
+    return df.assign(temporada=datas.dt.year - datas.between("2021-01-01", "2021-02-28"))
 
 
 def carregar_dados() -> pd.DataFrame:
