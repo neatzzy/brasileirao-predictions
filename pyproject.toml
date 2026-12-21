@@ -26,4 +26,8 @@ dev = [
     "ipykernel>=7.4.0",
     "jupyterlab>=4.6.5",
     "pytest>=9.2.0",
+    "ruff>=0.17.8",
 ]
+
+[tool.ruff]
+line-length = 120
