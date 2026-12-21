@@ -1,7 +1,12 @@
+from pathlib import Path
+
 import pandas as pd
 
-PARTIDAS_PATH = "data/raw/campeonato-brasileiro-full.csv"
-ESTATISTICAS_PATH = "data/raw/campeonato-brasileiro-estatisticas-full.csv"
+RAIZ = Path(__file__).resolve().parents[2]
+DATA_RAW = RAIZ / "data" / "raw"
+
+PARTIDAS_PATH = DATA_RAW / "campeonato-brasileiro-full.csv"
+ESTATISTICAS_PATH = DATA_RAW / "campeonato-brasileiro-estatisticas-full.csv"
 
 
 def cobertura_por_temporada(df: pd.DataFrame) -> pd.DataFrame:
