@@ -4,6 +4,7 @@ import pandas as pd
 
 RAIZ = Path(__file__).resolve().parents[2]
 DATA_RAW = RAIZ / "data" / "raw"
+DATA_PROCESSED = RAIZ / "data" / "processed"
 
 PARTIDAS_PATH = DATA_RAW / "campeonato-brasileiro-full.csv"
 ESTATISTICAS_PATH = DATA_RAW / "campeonato-brasileiro-estatisticas-full.csv"

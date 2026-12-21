@@ -1,5 +1,9 @@
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
+
+from .load import DATA_PROCESSED
 
 CONTAGENS = [
     "chutes",
@@ -31,3 +35,9 @@ def limpar(df: pd.DataFrame) -> pd.DataFrame:
     return df.drop(
         columns=["vencedor", "partida_id_mandante", "partida_id_visitante", "clube_mandante", "clube_visitante"]
     )
+
+
+def salvar(df: pd.DataFrame, caminho: Path = DATA_PROCESSED / "partidas.parquet") -> Path:
+    caminho.parent.mkdir(parents=True, exist_ok=True)
+    df.to_parquet(caminho, index=False)
+    return caminho
