@@ -29,15 +29,14 @@ def cobertura_por_temporada(df: pd.DataFrame) -> pd.DataFrame:
     return tabela
 
 
-def validar_merge(merged: pd.DataFrame) -> None:
+def validar_merge(merged: pd.DataFrame, partidas: pd.DataFrame, estatisticas: pd.DataFrame) -> None:
     """Levanta ValueError se o merge perdeu, duplicou ou deixou partidas sem estatística."""
-    ids = pd.read_csv(PARTIDAS_PATH, usecols=["ID"])["ID"]
-    est = pd.read_csv(ESTATISTICAS_PATH, usecols=["partida_id", "clube"])
+    ids = partidas["ID"]
     problemas = {
         "linhas diferentes do original": len(merged) != len(ids),
         "IDs duplicados no merge": not merged["ID"].is_unique,
         "IDs diferentes do original": set(merged["ID"]) != set(ids),
-        "(partida_id, clube) duplicado em estatisticas": est.duplicated().any(),
+        "(partida_id, clube) duplicado em estatisticas": estatisticas.duplicated(subset=["partida_id", "clube"]).any(),
         "partida sem estatística de mandante ou visitante": merged[["partida_id_mandante", "partida_id_visitante"]]
         .isna()
         .any()
@@ -68,15 +67,15 @@ def carregar_dados() -> pd.DataFrame:
         usecols=["partida_id", "clube", "chutes", "chutes_no_alvo", "posse_de_bola"],
     )
 
-    partidas = pd.merge(
+    merged = pd.merge(
         partidas,
         estatisticas,
         left_on=["ID", "mandante"],
         right_on=["partida_id", "clube"],
         how="left",
     )
-    partidas = pd.merge(
-        partidas,
+    merged = pd.merge(
+        merged,
         estatisticas,
         left_on=["ID", "visitante"],
         right_on=["partida_id", "clube"],
@@ -84,6 +83,6 @@ def carregar_dados() -> pd.DataFrame:
         suffixes=("_mandante", "_visitante"),
     )
 
-    validar_merge(partidas)
+    validar_merge(merged, partidas, estatisticas)
 
-    return partidas
+    return merged
