@@ -39,7 +39,7 @@ def validar_merge(merged: pd.DataFrame, partidas: pd.DataFrame, estatisticas: pd
         "(partida_id, clube) duplicado em estatisticas": estatisticas.duplicated(subset=["partida_id", "clube"]).any(),
         "partida sem estatística de mandante ou visitante": merged[["partida_id_mandante", "partida_id_visitante"]]
         .isna()
-        .any()
+        .to_numpy()
         .any(),
     }
     falhas = [k for k, v in problemas.items() if v]
