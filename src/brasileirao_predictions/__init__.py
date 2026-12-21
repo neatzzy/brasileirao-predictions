@@ -1,2 +1,6 @@
+from .load import carregar_dados, cobertura_por_temporada
+
+
 def main() -> None:
-    print("Hello from brasileirao-predictions!")
+    partidas = carregar_dados()
+    print(cobertura_por_temporada(partidas))
