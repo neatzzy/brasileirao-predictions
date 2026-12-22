@@ -23,17 +23,19 @@ def cobertura_por_temporada(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def validar_merge(merged: pd.DataFrame, partidas: pd.DataFrame, estatisticas: pd.DataFrame) -> None:
-    """Levanta ValueError se o merge perdeu, duplicou ou deixou partidas sem estatística."""
+    """Levanta ValueError se o merge perdeu ou duplicou partidas, ou se alguma estatística não casou com a partida.
+
+    Partida sem estatística dos dois lados é válida: a fonte não a coletou.
+    """
     ids = partidas["ID"]
+    com_estatistica = merged[["partida_id_mandante", "partida_id_visitante"]].notna()
     problemas = {
         "linhas diferentes do original": len(merged) != len(ids),
         "IDs duplicados no merge": not merged["ID"].is_unique,
         "IDs diferentes do original": set(merged["ID"]) != set(ids),
         "(partida_id, clube) duplicado em estatisticas": estatisticas.duplicated(subset=["partida_id", "clube"]).any(),
-        "partida sem estatística de mandante ou visitante": merged[["partida_id_mandante", "partida_id_visitante"]]
-        .isna()
-        .to_numpy()
-        .any(),
+        "partida com estatística de só um dos lados": com_estatistica.nunique(axis=1).gt(1).any(),
+        "estatística sem partida correspondente": com_estatistica.to_numpy().sum() != len(estatisticas),
     }
     falhas = [k for k, v in problemas.items() if v]
     if falhas:
