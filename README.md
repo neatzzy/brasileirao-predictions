@@ -15,7 +15,7 @@ Os dados foram baixados do **Kaggle** em **02/11/2026** e ficam em `data/raw/` (
 | `campeonato-brasileiro-gols.csv` | um gol por linha |
 | `campeonato-brasileiro-cartoes.csv` | um cartão por linha |
 
-Cobertura: partidas de 2003 até 2025-12-07. Chutes e posse só existem a partir de 2015, e a temporada de 2024 não tem estatísticas. Os detalhes estão na seção "Dados disponíveis" do plano.
+Cobertura: partidas de 2003 até 2025-12-07. Chutes e posse são quase completos a partir de 2015, e chutes no alvo a partir de 2017; antes disso há só alguns jogos. A temporada de 2024 não tem estatísticas. `uv run brasileirao-predictions` mostra a cobertura por temporada.
 
 Os arquivos originais não devem ser editados à mão; o resultado do processamento vai para `data/processed/`.
 
@@ -25,9 +25,10 @@ O projeto usa o [uv](https://docs.astral.sh/uv/) e Python 3.14.
 
 ```shell
 uv sync                           # cria o .venv e instala as dependências
+uv run brasileirao-predictions    # cobertura das estatísticas por temporada
+uv run brasileirao-predictions processar  # gera data/processed/partidas.parquet
 uv run pytest                     # testes
 uv run jupyter lab                # notebooks
-uv run streamlit run app/Home.py  # interface web (quando existir)
 ```
 
 Para adicionar uma biblioteca, use `uv add <pacote>` (ou `uv add --dev <pacote>` para ferramentas de desenvolvimento).
@@ -38,14 +39,9 @@ Para adicionar uma biblioteca, use `uv add <pacote>` (ou `uv add --dev <pacote>`
 data/raw/        # CSVs originais do Kaggle + Legenda.txt
 data/processed/  # dados limpos e com features
 src/brasileirao_predictions/  # código do projeto (pacote instalável)
-app/             # interface web (Streamlit)
-notebooks/       # exploração
-reports/figures/ # gráficos gerados
-models/          # modelos treinados
 tests/           # testes
-plan/PLANO.md    # plano de desenvolvimento
 ```
 
 ## Status
 
-Em planejamento: o ambiente está configurado e o plano está escrito; o código ainda não foi implementado.
+Pronto: carga, limpeza e dataset processado. A seguir: análise exploratória, features e modelos, coleta de 2024 e 2026, e interface web.
