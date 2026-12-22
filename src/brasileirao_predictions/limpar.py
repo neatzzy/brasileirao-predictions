@@ -23,7 +23,7 @@ def limpar(df: pd.DataFrame) -> pd.DataFrame:
     Recebe a saída de `carregar_dados`. Zero significa dado ausente quando:
     - todas as contagens do clube são 0 (só aquele lado vira NaN);
     - `chutes_no_alvo` é 0 nos dois lados até 2016, quando a fonte quase nunca o coletava;
-    - `passes` é 0 em algum dos lados (os dois viram NaN: o outro valor também vem quebrado).
+    - `passes` ou `faltas` é 0 em algum dos lados (os dois viram NaN: o outro valor também vem quebrado).
     """
     df = df.rename(
         columns={"rodata": "rodada", "mandante_Placar": "gols_mandante", "visitante_Placar": "gols_visitante"}
@@ -36,8 +36,9 @@ def limpar(df: pd.DataFrame) -> pd.DataFrame:
         df[colunas] = df[colunas].mask((df[colunas] == 0).all(axis=1), axis=0)
     no_alvo = ["chutes_no_alvo_mandante", "chutes_no_alvo_visitante"]
     df[no_alvo] = df[no_alvo].mask((df[no_alvo] == 0).all(axis=1) & (df["temporada"] <= 2016), axis=0)
-    passes = ["passes_mandante", "passes_visitante"]
-    df[passes] = df[passes].mask((df[passes] == 0).any(axis=1), axis=0)
+    for contagem in ("passes", "faltas"):
+        colunas = [f"{contagem}_mandante", f"{contagem}_visitante"]
+        df[colunas] = df[colunas].mask((df[colunas] == 0).any(axis=1), axis=0)
     df["resultado"] = np.sign(df["gols_mandante"] - df["gols_visitante"]).map({1: "M", 0: "E", -1: "V"})
     return df.drop(
         columns=["vencedor", "partida_id_mandante", "partida_id_visitante", "clube_mandante", "clube_visitante"]

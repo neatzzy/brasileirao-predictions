@@ -26,7 +26,7 @@ def test_temporada_e_o_ano_exceto_o_fim_da_temporada_2020_em_2021():
 
 
 def test_merge_tem_uma_linha_por_partida(merged):
-    assert len(merged) == 9165
+    assert len(merged) == 9545
     assert merged["ID"].is_unique
 
 
@@ -35,6 +35,7 @@ def test_temporadas_reais_tem_numero_certo_de_jogos(merged):
     assert jogos[2020] == 380
     assert jogos[2021] == 380
     assert jogos[2016] == 379
+    assert jogos[2026] == 380
 
 
 def test_validar_merge_aceita_merge_correto(merged, originais):
@@ -52,7 +53,15 @@ def test_validar_merge_detecta_estatistica_duplicada(merged, originais):
         validar_merge(merged, partidas, pd.concat([estatisticas, estatisticas.iloc[[0]]]))
 
 
-def test_validar_merge_detecta_partida_sem_estatistica(merged, originais):
-    sem_estatistica = merged.assign(partida_id_mandante=merged["partida_id_mandante"].where(merged.index != 0))
-    with pytest.raises(ValueError, match="sem estatística"):
-        validar_merge(sem_estatistica, *originais)
+def test_validar_merge_detecta_estatistica_de_um_lado_so(merged, originais):
+    com_estatistica = merged["partida_id_mandante"].first_valid_index()
+    um_lado = merged.assign(partida_id_mandante=merged["partida_id_mandante"].where(merged.index != com_estatistica))
+    with pytest.raises(ValueError, match="só um dos lados"):
+        validar_merge(um_lado, *originais)
+
+
+def test_validar_merge_detecta_estatistica_sem_partida(merged, originais):
+    partidas, estatisticas = originais
+    orfa = estatisticas.iloc[[0]].assign(clube="Clube Inexistente")
+    with pytest.raises(ValueError, match="sem partida correspondente"):
+        validar_merge(merged, partidas, pd.concat([estatisticas, orfa]))

@@ -55,18 +55,20 @@ def test_no_alvo_zerado_dos_dois_lados_e_ausente_ate_2016(tres_jogos):
     assert limpo["chutes_mandante"].notna().all()
 
 
-def test_passes_zerados_em_um_lado_invalidam_os_dois(tres_jogos):
-    passes = ["passes_mandante", "passes_visitante"]
-    tres_jogos.loc[0, passes] = [0, 98]
+@pytest.mark.parametrize("contagem", ["passes", "faltas"])
+def test_contagem_zerada_em_um_lado_invalida_os_dois(tres_jogos, contagem):
+    colunas = [f"{contagem}_mandante", f"{contagem}_visitante"]
+    tres_jogos.loc[0, colunas] = [0, 98]
     limpo = limpar(tres_jogos)
-    assert limpo.loc[0, passes].isna().all()
-    assert limpo.loc[1:, passes].notna().all(axis=None)
+    assert limpo.loc[0, colunas].isna().all()
+    assert limpo.loc[1:, colunas].notna().all(axis=None)
 
 
 def test_cobertura_por_temporada_real(limpo):
     cobertura = cobertura_por_temporada(limpo)
     assert cobertura.loc[2016].tolist() == [379, 100.0, 4.5, 100.0]
-    assert cobertura.loc[2024].tolist() == [380, 0.0, 0.0, 0.0]
+    assert cobertura.loc[2013].tolist() == [380, 0.0, 0.0, 0.0]
+    assert cobertura.loc[2024].tolist() == [380, 100.0, 100.0, 98.9]
     assert cobertura.loc[2025].tolist() == [380, 100.0, 100.0, 98.4]
 
 
@@ -75,10 +77,10 @@ def test_resultado_vem_do_placar(tres_jogos):
     assert limpar(tres_jogos)["resultado"].tolist() == ["M", "E", "V"]
 
 
-def test_limpar_nao_altera_a_entrada(bruto, limpo):
-    assert "rodata" in bruto.columns
-    assert "vencedor" in bruto.columns
-    assert (bruto["chutes_mandante"] == 0).any()
+def test_limpar_nao_altera_a_entrada(bruto):
+    copia = bruto.copy()
+    limpar(bruto)
+    pd.testing.assert_frame_equal(bruto, copia)
 
 
 def test_resultado_coerente_com_vencedor(bruto, limpo):
