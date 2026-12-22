@@ -17,8 +17,8 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    partidas = carregar_dados()
+    partidas = limpar(carregar_dados())
     if args.comando == "cobertura":
         print(cobertura_por_temporada(partidas))
     else:
-        print(f"Salvo em {salvar(limpar(partidas))}")
+        print(f"Salvo em {salvar(partidas)}")

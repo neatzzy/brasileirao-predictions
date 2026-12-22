@@ -11,21 +11,14 @@ ESTATISTICAS_PATH = DATA_RAW / "campeonato-brasileiro-estatisticas-full.csv"
 
 
 def cobertura_por_temporada(df: pd.DataFrame) -> pd.DataFrame:
-    """% de jogos com chutes e posse válidos por temporada.
-
-    Recebe o DataFrame de `carregar_dados` (uma linha por partida, com `temporada`). Jogo válido: mandante e visitante com chutes > 0 (0 = dado ausente) e posse preenchida.
-    """
-    tabela = (
-        pd.DataFrame(
-            {
-                "chutes": (df[["chutes_mandante", "chutes_visitante"]] > 0).all(axis=1),
-                "posse": df[["posse_de_bola_mandante", "posse_de_bola_visitante"]].notna().all(axis=1),
-            }
-        )
-        .groupby(df["temporada"])
-        .agg(jogos=("chutes", "size"), chutes=("chutes", "mean"), posse=("posse", "mean"))
+    """% de jogos por temporada com cada estatística preenchida nos dois lados. Recebe a saída de `limpar`."""
+    colunas = {"chutes": "chutes", "no_alvo": "chutes_no_alvo", "posse": "posse_de_bola"}
+    preenchido = pd.DataFrame(
+        {nome: df[[f"{col}_mandante", f"{col}_visitante"]].notna().all(axis=1) for nome, col in colunas.items()}
     )
-    tabela[["chutes", "posse"]] = (tabela[["chutes", "posse"]] * 100).round(1)
+    por_temporada = preenchido.groupby(df["temporada"])
+    tabela = (por_temporada.mean() * 100).round(1)
+    tabela.insert(0, "jogos", por_temporada.size())
     return tabela
 
 

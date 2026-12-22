@@ -3,7 +3,7 @@ import pandas as pd
 import pytest
 
 from brasileirao_predictions.limpar import CONTAGENS, limpar, salvar
-from brasileirao_predictions.load import carregar_dados
+from brasileirao_predictions.load import carregar_dados, cobertura_por_temporada
 
 
 @pytest.fixture(scope="module")
@@ -42,6 +42,32 @@ def test_jogo_real_sem_finalizacao_mantem_zero(tres_jogos):
     jogo = limpar(tres_jogos).iloc[0]
     assert jogo["chutes_mandante"] == 0
     assert jogo["passes_mandante"] == 300
+
+
+def test_no_alvo_zerado_dos_dois_lados_e_ausente_ate_2016(tres_jogos):
+    no_alvo = ["chutes_no_alvo_mandante", "chutes_no_alvo_visitante"]
+    tres_jogos["temporada"] = [2016, 2016, 2017]
+    tres_jogos[no_alvo] = [[0, 0], [5, 0], [0, 0]]
+    limpo = limpar(tres_jogos)
+    assert limpo.loc[0, no_alvo].isna().all()
+    assert limpo.loc[1, no_alvo].tolist() == [5, 0]
+    assert limpo.loc[2, no_alvo].tolist() == [0, 0]
+    assert limpo["chutes_mandante"].notna().all()
+
+
+def test_passes_zerados_em_um_lado_invalidam_os_dois(tres_jogos):
+    passes = ["passes_mandante", "passes_visitante"]
+    tres_jogos.loc[0, passes] = [0, 98]
+    limpo = limpar(tres_jogos)
+    assert limpo.loc[0, passes].isna().all()
+    assert limpo.loc[1:, passes].notna().all(axis=None)
+
+
+def test_cobertura_por_temporada_real(limpo):
+    cobertura = cobertura_por_temporada(limpo)
+    assert cobertura.loc[2016].tolist() == [379, 100.0, 4.5, 100.0]
+    assert cobertura.loc[2024].tolist() == [380, 0.0, 0.0, 0.0]
+    assert cobertura.loc[2025].tolist() == [380, 100.0, 100.0, 98.4]
 
 
 def test_resultado_vem_do_placar(tres_jogos):
