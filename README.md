@@ -6,16 +6,14 @@ O objetivo é prever se o **time mandante vai vencer, empatar ou perder** a pró
 
 ## Dados
 
-Os dados foram baixados do **Kaggle** em **02/11/2026** e ficam em `data/raw/` (descritos em `data/raw/Legenda.txt`):
+Os dados foram baixados do **Kaggle** em **22/12/2026** e ficam em `data/raw/` (descritos em `data/raw/Legenda.txt`):
 
 | Arquivo | Conteúdo |
 | --- | --- |
 | `campeonato-brasileiro-full.csv` | uma linha por partida (rodada, data, times, placar, técnicos, arena...) |
 | `campeonato-brasileiro-estatisticas-full.csv` | estatísticas por clube em cada partida (chutes, posse, passes, faltas...) |
-| `campeonato-brasileiro-gols.csv` | um gol por linha |
-| `campeonato-brasileiro-cartoes.csv` | um cartão por linha |
 
-Cobertura: partidas de 2003 até 2025-12-07. Chutes e posse são quase completos a partir de 2015, e chutes no alvo a partir de 2017; antes disso há só alguns jogos. A temporada de 2024 não tem estatísticas. `uv run brasileirao-predictions` mostra a cobertura por temporada.
+Cobertura: partidas de 2003 até 2026-12-02. Chutes e posse são quase completos a partir de 2015, e chutes no alvo a partir de 2017; antes disso há só alguns jogos. Em 2024 faltam os passes. `uv run brasileirao-predictions` mostra a cobertura por temporada.
 
 Os arquivos originais não devem ser editados à mão; o resultado do processamento vai para `data/processed/`.
 
@@ -44,4 +42,4 @@ tests/           # testes
 
 ## Status
 
-Pronto: carga, limpeza e dataset processado. A seguir: análise exploratória, features e modelos, coleta de 2024 e 2026, e interface web.
+Pronto: carga, limpeza e dataset processado. A seguir: análise exploratória, features e modelos, atualização dos dados e interface web.
