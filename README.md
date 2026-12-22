@@ -42,4 +42,4 @@ tests/           # testes
 
 ## Status
 
-Pronto: carga, limpeza e dataset processado. A seguir: análise exploratória, features e modelos, atualização dos dados e interface web.
+Pronto: carga, limpeza, dataset processado e análise exploratória. A seguir: features e modelos, atualização dos dados e interface web.
